@@ -3,7 +3,7 @@
 ## The parts
 
 ```
-CleanMyApp (SwiftUI)          CleanCore (no UI)
+SafaClean (SwiftUI)           CleanCore (no UI)
 ┌──────────────┐   scan    ┌─────────────┐  asks about each folder  ┌──────────┐
 │   AppModel   │──────────▶│ DiskScanner │─────────────────────────▶│ RuleBook │
 │  and views   │           └─────────────┘                          └──────────┘

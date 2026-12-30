@@ -3,12 +3,12 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key><string>en</string>
-	<key>CFBundleExecutable</key><string>CleanMyApp</string>
+	<key>CFBundleExecutable</key><string>SafaClean</string>
 	<key>CFBundleIconFile</key><string>AppIcon</string>
-	<key>CFBundleIdentifier</key><string>io.github.arjinjoshi.CleanMyApp</string>
+	<key>CFBundleIdentifier</key><string>io.github.arjinjoshi.SafaClean</string>
 	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-	<key>CFBundleName</key><string>Clean My App</string>
-	<key>CFBundleDisplayName</key><string>Clean My App</string>
+	<key>CFBundleName</key><string>Safa Clean</string>
+	<key>CFBundleDisplayName</key><string>Safa Clean</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleShortVersionString</key><string>VERSION</string>
 	<key>CFBundleVersion</key><string>VERSION</string>
@@ -17,9 +17,9 @@
 	<key>NSHighResolutionCapable</key><true/>
 	<key>NSPrincipalClass</key><string>NSApplication</string>
 	<key>NSHumanReadableCopyright</key><string>Copyright © 2026 Arjin Joshi. Released under the MIT License.</string>
-	<key>NSAppleEventsUsageDescription</key><string>Clean My App asks Finder to move an app to the Trash when an administrator’s permission is needed.</string>
-	<key>NSDesktopFolderUsageDescription</key><string>Clean My App measures the files on your Desktop so it can show what’s using space.</string>
-	<key>NSDocumentsFolderUsageDescription</key><string>Clean My App measures the files in Documents so it can show what’s using space.</string>
-	<key>NSDownloadsFolderUsageDescription</key><string>Clean My App measures the files in Downloads so it can show what’s using space.</string>
+	<key>NSAppleEventsUsageDescription</key><string>Safa Clean asks Finder to move an app to the Trash when an administrator’s permission is needed.</string>
+	<key>NSDesktopFolderUsageDescription</key><string>Safa Clean measures the files on your Desktop so it can show what’s using space.</string>
+	<key>NSDocumentsFolderUsageDescription</key><string>Safa Clean measures the files in Documents so it can show what’s using space.</string>
+	<key>NSDownloadsFolderUsageDescription</key><string>Safa Clean measures the files in Downloads so it can show what’s using space.</string>
 </dict>
 </plist>

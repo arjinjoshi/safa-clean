@@ -35,7 +35,7 @@ struct Services: Sendable {
         #endif
         let bundle = Bundle.main
         let policy = SafetyPolicy(home: home, ownBundlePath: bundle.bundlePath, ownBundleID: bundle.bundleIdentifier)
-        let support = URL(fileURLWithPath: home + "/Library/Application Support/CleanMyApp")
+        let support = SupportFolder.locate(home: home)
         let history = HistoryStore(folder: support)
         let keep = KeepList(folder: support, home: home)
         return Services(

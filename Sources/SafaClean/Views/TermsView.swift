@@ -24,7 +24,7 @@ struct TermsView: View {
     private let lines: [String] = {
         guard let url = Bundle.main.url(forResource: "TERMS", withExtension: "md"),
               let text = try? String(contentsOf: url, encoding: .utf8) else {
-            return ["# Terms and Conditions", "The terms are missing from this copy of the app. You can read them at https://github.com/arjinjoshi/clean-my-app."]
+            return ["# Terms and Conditions", "The terms are missing from this copy of the app. You can read them at https://github.com/arjinjoshi/safa-clean."]
         }
         return text.split(separator: "\n").map(String.init)
     }()

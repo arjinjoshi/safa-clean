@@ -1,6 +1,6 @@
 <img src="docs/images/logo.png" alt="" width="128">
 
-# Clean My App
+# Safa Clean
 
 A native Mac app that scans your whole disk, sorts what it finds, and shows the biggest things first so you can delete them one at a time or all together. Built with Swift and SwiftUI, with no third-party code. Made by Arjin Joshi.
 
@@ -33,9 +33,11 @@ Colour only ever means one thing: teal is safe to clean, amber is your call, and
 
 Needs macOS 14 or later, on Apple silicon or Intel.
 
-1. Download the `.dmg` from [Releases](../../releases/latest), open it, and drag **Clean My App** to **Applications**.
+1. Download the `.dmg` from [Releases](../../releases/latest), open it, and drag **Safa Clean** to **Applications**.
 2. Open it. macOS will say it can't check the app, because this build isn't notarized by Apple. Go to **System Settings > Privacy & Security**, scroll down, and click **Open Anyway**. You only do this once for each version.
 3. Turn on **Full Disk Access** when the app asks. After installing an update, you may need to turn it on again.
+
+Until version 1.2 this app was called Clean My App. If you have it, quit it before you open Safa Clean, then drag the old app to the Trash. Your settings, history and Never Delete list come along.
 
 Only do step 2 for a copy you downloaded from this page. Each release lists a SHA-256 checksum you can compare with `shasum -a 256 <file>`.
 
@@ -64,7 +66,7 @@ Only do step 2 for a copy you downloaded from this page. Each release lists a SH
 
 ```bash
 scripts/test.sh        # run the tests
-scripts/build-app.sh   # build dist/Clean My App.app
+scripts/build-app.sh   # build dist/Safa Clean.app
 scripts/make-dmg.sh    # pack it into a disk image
 ```
 
@@ -74,4 +76,4 @@ You can also open `Package.swift` in Xcode. To see what a scan finds without ope
 
 By using the app you agree to the [Terms and Conditions](TERMS.md). The code is under the [MIT License](LICENSE).
 
-Clean My App is an independent project by Arjin Joshi. It isn't connected to Apple or to MacPaw, the maker of CleanMyMac.
+Safa Clean is an independent project by Arjin Joshi. It isn't connected to Apple or to MacPaw, the maker of CleanMyMac.

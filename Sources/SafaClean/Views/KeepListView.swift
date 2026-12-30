@@ -27,7 +27,7 @@ struct KeepListView: View {
             case .failure(let error): model.problem = error.localizedDescription
             }
         }
-        .fileDialogMessage("Choose files or folders that Clean My App should never delete.")
+        .fileDialogMessage("Choose files or folders that Safa Clean should never delete.")
         .fileDialogConfirmationLabel("Never Delete")
     }
 
@@ -35,7 +35,7 @@ struct KeepListView: View {
         HStack(alignment: .top, spacing: 20) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Files you always want to keep").font(.title.weight(.bold))
-                Text("Clean My App won’t delete anything on this list, anything inside it, or a folder that contains it. Files stay protected if you rename or move them.")
+                Text("Safa Clean won’t delete anything on this list, anything inside it, or a folder that contains it. Files stay protected if you rename or move them.")
                     .foregroundStyle(.secondary).lineLimit(4)
             }
             Spacer(minLength: 0)
@@ -58,7 +58,7 @@ struct KeepListView: View {
         ContentUnavailableView {
             Label("The list can’t be read", systemImage: "exclamationmark.triangle")
         } description: {
-            Text("Its file is damaged. To be safe, Clean My App won’t delete anything until you start a new list and add your files again.")
+            Text("Its file is damaged. To be safe, Safa Clean won’t delete anything until you start a new list and add your files again.")
         } actions: {
             Button("Start a New List") { model.resetKeepList() }
         }
@@ -80,7 +80,7 @@ struct KeepListView: View {
                 Button("Show in Finder", systemImage: "magnifyingglass") { model.reveal(file.path) }
                     .labelStyle(.iconOnly).buttonStyle(.borderless).tint(.primary).help("Show in Finder").disabled(!exists)
                 Button("Remove from List") { model.stopKeeping(file) }
-                    .help("Allow Clean My App to delete it again. The file itself isn’t touched.")
+                    .help("Allow Safa Clean to delete it again. The file itself isn’t touched.")
             }
             .padding(.vertical, 5)
         }

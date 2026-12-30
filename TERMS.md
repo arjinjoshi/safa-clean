@@ -1,10 +1,10 @@
 # Terms and Conditions
 
-Clean My App is made by Arjin Joshi, the developer. By installing or using it, you agree to these terms. If you don't agree, please don't use the app.
+Safa Clean is made by Arjin Joshi, the developer. By installing or using it, you agree to these terms. If you don't agree, please don't use the app.
 
 ## What the app does
 
-Clean My App measures the files on your Mac, groups them, and deletes the ones you choose. It never deletes anything until you confirm it. If you use Organize, it moves the files you choose into folders, and you can undo that.
+Safa Clean measures the files on your Mac, groups them, and deletes the ones you choose. It never deletes anything until you confirm it. If you use Organize, it moves the files you choose into folders, and you can undo that.
 
 ## What you're responsible for
 
@@ -30,7 +30,7 @@ The app has no network features. It doesn't collect, send or sell any informatio
 
 ## Licence
 
-Clean My App is free, open source software under the MIT License. You may use, copy, change and share it under that licence. If these terms and the MIT License disagree, the MIT License applies.
+Safa Clean is free, open source software under the MIT License. You may use, copy, change and share it under that licence. If these terms and the MIT License disagree, the MIT License applies.
 
 ## No warranty
 
@@ -38,11 +38,11 @@ The app is provided "as is", without a warranty of any kind. As far as the law a
 
 ## Names
 
-Clean My App is an independent project. It isn't made by, connected to or endorsed by Apple Inc. or MacPaw. Mac, macOS and Finder are trademarks of Apple Inc. CleanMyMac is a product of MacPaw.
+Safa Clean is an independent project. It isn't made by, connected to or endorsed by Apple Inc. or MacPaw. Mac, macOS and Finder are trademarks of Apple Inc. CleanMyMac is a product of MacPaw.
 
 ## Changes and questions
 
-These terms may change with a new version of the app. The version that comes with your copy is the one that applies to it. To ask a question or report a problem, open an issue at https://github.com/arjinjoshi/clean-my-app/issues.
+These terms may change with a new version of the app. The version that comes with your copy is the one that applies to it. To ask a question or report a problem, open an issue at https://github.com/arjinjoshi/safa-clean/issues.
 
 Developer: Arjin Joshi
 

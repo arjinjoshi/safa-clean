@@ -5,7 +5,7 @@ import Testing
 @Suite struct SafetyPolicyTests {
     let home = "/Users/tester"
     var policy: SafetyPolicy {
-        SafetyPolicy(home: home, ownBundlePath: "/Applications/Clean My App.app", ownBundleID: "io.example.Clean")
+        SafetyPolicy(home: home, ownBundlePath: "/Applications/Safa Clean.app", ownBundleID: "io.example.Clean")
     }
 
     @Test(arguments: [
@@ -34,7 +34,8 @@ import Testing
         ".Trash", ".npm", ".gradle", ".cache", ".cache/huggingface/hub", ".docker/config.json",
         "Pictures/Photos Library.photoslibrary", "Pictures/Photos Library.photoslibrary/originals/a.heic",
         "Movies/Trip.fcpbundle/Original Media/a.mov", "code/app/.git", "code/app/.git/objects/pack/x.pack",
-        "Applications/Foo.app/Contents/Info.plist", "Library/Application Support/CleanMyApp",
+        "Applications/Foo.app/Contents/Info.plist", "Library/Application Support/SafaClean",
+        "Library/Application Support/CleanMyApp",
         "Library/Containers/io.example.Clean",
     ])
     func refusesPrivateAndSharedFolders(_ relative: String) {
@@ -59,8 +60,8 @@ import Testing
     }
 
     @Test func refusesItselfAndItsParents() {
-        #expect(policy.refusal(for: "/Applications/Clean My App.app") != nil)
-        let inDownloads = SafetyPolicy(home: home, ownBundlePath: home + "/Downloads/Tools/Clean My App.app")
+        #expect(policy.refusal(for: "/Applications/Safa Clean.app") != nil)
+        let inDownloads = SafetyPolicy(home: home, ownBundlePath: home + "/Downloads/Tools/Safa Clean.app")
         #expect(inDownloads.refusal(for: home + "/Downloads/Tools") != nil)
         #expect(inDownloads.refusal(for: home + "/Downloads/Other") == nil)
     }

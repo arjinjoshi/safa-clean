@@ -4,7 +4,8 @@ import SwiftUI
 /// Shows which files would go into which folders, and moves them when the user agrees.
 struct OrganizeView: View {
     @Environment(AppModel.self) private var model
-    @AppStorage("organizeBy") private var grouping = Organizer.Grouping.related
+    static let groupingKey = "organizeBy"
+    @AppStorage(groupingKey) private var grouping = Organizer.Grouping.related
     @State private var folder: String?
     @State private var plan: OrganizePlan?
     @State private var problem: String?

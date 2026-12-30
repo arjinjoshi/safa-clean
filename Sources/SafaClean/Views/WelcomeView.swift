@@ -11,7 +11,7 @@ struct WelcomeView: View {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 84, height: 84)
                     .padding(.leading, -8).accessibilityHidden(true)
                 Text("Find out what’s filling your Mac").font(.system(size: 34, weight: .bold))
-                Text("Clean My App looks through every folder, sorts what it finds, and shows the biggest things first. Nothing is deleted until you confirm it.")
+                Text("Safa Clean looks through every folder, sorts what it finds, and shows the biggest things first. Nothing is deleted until you confirm it.")
                     .font(.title3).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             if model.hasFullAccess { ready } else { needsAccess }
@@ -49,13 +49,13 @@ struct WelcomeView: View {
             Text("First, turn on Full Disk Access").font(.title2.weight(.semibold))
             VStack(alignment: .leading, spacing: 8) {
                 step(1, "Open System Settings with the button below.")
-                step(2, "Turn on Clean My App in the list. If it isn’t there, click + and choose it.")
+                step(2, "Turn on Safa Clean in the list. If it isn’t there, click + and choose it.")
                 step(3, "Come back here and restart the app.")
             }
             HStack(spacing: 12) {
                 // These stay in place, so a second click never lands on a different button.
                 Button("Open System Settings") { model.openAccessSettings() }.buttonStyle(.borderedProminent)
-                Button("Restart Clean My App") { model.relaunch() }
+                Button("Restart Safa Clean") { model.relaunch() }
                 Button("Scan Without It") { model.startScan() }
             }
             .controlSize(.large)

@@ -29,7 +29,7 @@ public struct SafetyPolicy: Sendable {
         guard Self.isCanonical(path) else { return Refusal(reason: "The path isn’t valid.") }
         let path = Self.fold(path)
         if let own = ownBundlePath, path == own || PathTools.isInside(own, path) {
-            return Refusal(reason: "This is Clean My App itself. Quit it and drag it to the Trash instead.")
+            return Refusal(reason: "This is Safa Clean itself. Quit it and drag it to the Trash instead.")
         }
         let allowed: Bool
         if let parts = homeParts(path) {
@@ -139,7 +139,7 @@ public struct SafetyPolicy: Sendable {
     private func allowsInLibrary(_ parts: [String]) -> Bool {
         guard parts.count >= 2 else { return false }
         let name = parts[1]
-        if let own = ownBundleID, name == own || name == "cleanmyapp" { return false }
+        if let own = ownBundleID, name == own || Self.ownFolders.contains(name) { return false }
         switch parts[0] {
         case "caches":
             return parts.count == 2 && !Self.essentialCaches.contains(name)
@@ -226,6 +226,7 @@ public struct SafetyPolicy: Sendable {
 
     // MARK: - Tables (all lowercase)
 
+    private static let ownFolders = Set([SupportFolder.name, SupportFolder.oldName].map(fold))
     private static let essentialCaches = Set(RuleBook.essentialCaches.map(fold))
     private static let chromiumCaches = Set(RuleBook.chromiumCaches.map(fold))
 

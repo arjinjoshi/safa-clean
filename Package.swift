@@ -2,13 +2,13 @@
 import PackageDescription
 
 let package = Package(
-    name: "CleanMyApp",
+    name: "SafaClean",
     platforms: [.macOS(.v14)],
     targets: [
         // Scanning, rules, and deletion. No UI, no third-party code.
         .target(name: "CleanCore"),
         // The SwiftUI app.
-        .executableTarget(name: "CleanMyApp", dependencies: ["CleanCore"]),
+        .executableTarget(name: "SafaClean", dependencies: ["CleanCore"]),
         // Read-only command that prints what a scan finds. It cannot delete.
         .executableTarget(name: "scan-report", dependencies: ["CleanCore"]),
         .testTarget(name: "CleanCoreTests", dependencies: ["CleanCore"], resources: [.copy("Fixtures")]),
