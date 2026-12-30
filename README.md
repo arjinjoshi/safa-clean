@@ -51,7 +51,7 @@ Only do step 2 for a copy you downloaded from this page. Each release lists a SH
 
 - Sizes are what files take up on disk. Copies made by APFS share space, so deleting one can free less than its size.
 - "Leftovers" are matched by name, so check them before you delete. They go to the Trash.
-- Put Back needs to know the original folder. The app reads it from its own history or from the Trash. When macOS didn't save it, drag the file out of the Trash in Finder.
+- Put Back needs to know the original folder. The app remembers what it moved while it's open, and reads the rest from macOS's own record in the Trash. When macOS didn't save it, drag the file out of the Trash in Finder.
 - The Never Delete list only applies to this app. Finder and other apps can still delete those files.
 - Purgeable space, Time Machine snapshots and other disks aren't scanned.
 

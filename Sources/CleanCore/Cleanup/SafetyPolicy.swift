@@ -53,6 +53,17 @@ public struct SafetyPolicy: Sendable {
         return parts[0] == ".trash"
     }
 
+    /// Whether this is directly in the Trash, where Finder puts things. Disks other than the
+    /// one with the home folder have a Trash of their own.
+    func isWhereFinderPutsTrash(_ path: String) -> Bool {
+        if isInTrash(path) { return homeParts(Self.fold(path))?.count == 2 }
+        guard Self.isCanonical(path) else { return false }
+        var names = PathTools.names(path).dropFirst()
+        if names.starts(with: ["System", "Volumes", "Data"]) { names = names.dropFirst(3) }
+        if names.first == "Volumes" { names = names.dropFirst(2) }
+        return names.count == 3 && names.starts(with: [".Trashes", String(getuid())])
+    }
+
     /// Whether what's here comes back by itself, so deleting it can skip the Trash. Anything
     /// else is moved to the Trash first, even if the scan called it safe.
     public func rebuildsItself(_ path: String) -> Bool {
@@ -70,13 +81,6 @@ public struct SafetyPolicy: Sendable {
         case "developer": return parts[2] == "coresimulator" || parts[3] != "archives"
         default: return false
         }
-    }
-
-    /// Whether putting something back here needs proof that it came from here. macOS guards app
-    /// containers from other programs, and the other two hold code that runs by itself.
-    func needsProofToRestore(_ path: String) -> Bool {
-        guard let parts = homeParts(Self.fold(path)), parts.count > 1, parts[0] == "library" else { return false }
-        return ["containers", "launchagents", "application scripts"].contains(parts[1])
     }
 
     // MARK: - Home folder

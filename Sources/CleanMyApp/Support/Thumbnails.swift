@@ -1,5 +1,6 @@
 import AppKit
-import QuickLookThumbnailing
+// Xcode 16 doesn't know yet that previews can be passed between threads.
+@preconcurrency import QuickLookThumbnailing
 import SwiftUI
 
 @MainActor

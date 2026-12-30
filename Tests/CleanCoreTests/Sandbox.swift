@@ -64,5 +64,17 @@ final class Sandbox {
         TrashStore(home: home, policy: SafetyPolicy(home: home), history: history)
     }
 
+    /// A history that has seen the app itself move this item to the Trash.
+    func history(ofMoving item: CleanItem, from origin: String) async -> HistoryStore {
+        let history = HistoryStore(folder: URL(fileURLWithPath: home + "/support"))
+        var report = CleanupReport()
+        report.removed = [.init(
+            item: CleanItem(
+                path: origin, category: .largeFiles, group: "Test", safety: .review, bytes: 1, identity: item.identity),
+            bytes: 1, trashPath: item.path)]
+        await history.append(report)
+        return history
+    }
+
     func relative(_ item: CleanItem) -> String { String(item.path.dropFirst(home.count + 1)) }
 }

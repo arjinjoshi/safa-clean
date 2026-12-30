@@ -61,12 +61,12 @@ Mac disks usually ignore letter case, so `~/library/mail` opens the real Mail fo
 This app can have Full Disk Access when other programs don't, so they mustn't be able to steer it. `TamperingTests` covers these cases:
 
 - **Odd names.** Swift reads a slash and a combining mark after it as one character, which can hide where a folder ends. `PathTools` splits and compares paths by byte.
-- **Swapped folders.** The system call for the Trash takes a path, so a folder could be replaced by a link at the last moment. Afterwards the app checks that the file that moved is the one that was scanned. If it isn't, the app says so and leaves everything in the Trash. Moving it back would mean trusting the same path again.
-- **Forged history.** Any program can write the history file. Putting something back into an app's container, `LaunchAgents` or `Application Scripts` needs better proof: macOS's own record in the Trash, or having moved it since the app opened.
+- **Swapped folders.** The system call for the Trash takes a path, so a folder could be replaced by a link at the last moment. Afterwards the app checks that the scanned file is the one in the Trash, and only then calls it done. If it can't confirm that, it says so and leaves everything where it is. Moving it back would mean trusting the same path again.
+- **Forged history.** Any program can write the history file, so it never decides where Put Back puts something. That comes from what the app moved itself since it opened, or from macOS's own record in the Trash.
 - **Links while putting back.** Missing folders are created one at a time inside the open folder above, never through a link.
-- **Copied app IDs.** An app chooses its own bundle ID and name. When another app has the same one, uninstalling leaves the support files alone.
+- **Copied app IDs.** An app chooses its own bundle ID and name, and folders can be named after either. When another app's ID or name matches one of them, uninstalling leaves the support files alone.
 
-Permanent deletion doesn't have the swapped folder problem, because `SecureRemover` works on open folders. When Finder moves something with an administrator's permission, a swap is noticed but can't be prevented.
+Permanent deletion doesn't have the swapped folder problem, because `SecureRemover` works on open folders. When Finder moves something with an administrator's permission, a swap can't be prevented. It's noticed unless the scanned file ends up in the Trash as well.
 
 ### The Never Delete list
 
@@ -76,7 +76,7 @@ If the list can't be read, `KeepList` refuses everything until the user starts a
 
 ### The Trash
 
-`TrashStore` lists the Trash and works out where each item came from. It looks in the app's own history first, and then in the Trash's `.DS_Store`, where Finder keeps the original folders. `PutBackRecords` reads that file. The format isn't documented, so it checks every offset, and treats anything unexpected as "not known". Put Back passes the same path checks as deleting, and never replaces an existing file.
+`TrashStore` lists the Trash and works out where each item came from. It uses what the app moved itself since it opened, and then the Trash's `.DS_Store`, where macOS keeps the original folders. `PutBackRecords` reads that file. The format isn't documented, so it checks every offset, and treats anything unexpected as "not known". Put Back passes the same path checks as deleting, and never replaces an existing file.
 
 ### Why deletion doesn't use paths
 

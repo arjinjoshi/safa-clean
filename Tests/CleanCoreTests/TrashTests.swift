@@ -102,9 +102,11 @@ import Testing
     func refusesUnsafeDestinations(_ destination: String) async throws {
         try box.file(".Trash/x.bin")
         var item = try #require(await box.trash().items().first)
-        item.originalPath = box.home + "/" + destination
-        let report = await box.trash().putBack([item])
+        let origin = box.home + "/" + destination
+        item.originalPath = origin
+        let report = await box.trash(history: await box.history(ofMoving: item, from: origin)).putBack([item])
         #expect(report.restored.isEmpty)
+        #expect(report.failures.first?.reason == "Its original location is protected. Use Put Back in Finder instead.")
         #expect(box.exists(".Trash/x.bin"))
     }
 
@@ -113,8 +115,11 @@ import Testing
         try box.folder("Library/Mail")
         try box.link("Documents", to: box.home + "/Library/Mail")
         var item = try #require(await box.trash().items().first)
-        item.originalPath = box.home + "/Documents/x.bin"
-        #expect(await box.trash().putBack([item]).restored.isEmpty)
+        let origin = box.home + "/Documents/x.bin"
+        item.originalPath = origin
+        let report = await box.trash(history: await box.history(ofMoving: item, from: origin)).putBack([item])
+        #expect(report.restored.isEmpty)
+        #expect(report.failures.first?.reason != "Its original folder isn’t known. Drag it out of the Trash in Finder.")
         #expect(!box.exists("Library/Mail/x.bin"))
     }
 

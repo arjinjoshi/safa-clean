@@ -24,7 +24,7 @@ public enum RemovalError: Error, Equatable, LocalizedError {
         case .nameTaken: "Something with the same name is already in its original folder."
         case .locked: "It’s locked. To delete it, unlock it in Finder’s Get Info window first."
         case .systemFile: "macOS protects this, so it was left alone."
-        case .swapped: "Another program replaced it at the last moment, so something else may be in the Trash. Look there in Finder, and use Put Back."
+        case .swapped: "It couldn’t be confirmed that this is what went to the Trash. Another program may have changed it at the last moment. Look in the Trash in Finder, and use Put Back if something else is there."
         case .system(let code): "macOS reported: \(String(cString: strerror(code)))."
         }
     }

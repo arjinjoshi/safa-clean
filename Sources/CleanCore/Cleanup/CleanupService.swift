@@ -102,35 +102,31 @@ public struct CleanupService: Sendable {
             return .init(item: item, bytes: outcome.freed, trashPath: nil)
 
         case .trash:
-            try SecureRemover.verify(item.path, identity: item.identity)
+            guard let identity = item.identity ?? FileIdentity(path: item.path) else { throw RemovalError.missing }
+            try SecureRemover.verify(item.path, identity: identity)
             do {
                 if item.needsAdmin { throw RemovalError.needsAdmin }
                 let destination = try trash(item.url)
-                try Self.confirmMoved(item, to: destination?.path)
+                try confirmMoved(identity, to: destination?.path)
                 return .init(item: item, bytes: item.bytes, trashPath: destination?.path ?? "")
             } catch {
                 guard let admin, Self.isPermissionProblem(error) else { throw error }
-                try SecureRemover.verify(item.path, identity: item.identity)
+                try SecureRemover.verify(item.path, identity: identity)
                 try await admin.moveToTrash(item.url)
-                try Self.confirmMoved(item, to: nil)
+                try confirmMoved(identity, to: nil)
                 return .init(item: item, bytes: item.bytes, trashPath: "")
             }
         }
     }
 
     /// The system calls for the Trash take a path, so another program could swap the file just
-    /// before. This checks that the scanned file is the one that moved. Anything else stays in
-    /// the Trash: the path can't be trusted anymore, so moving it "back" could expose it.
-    private static func confirmMoved(_ item: CleanItem, to destination: String?) throws(RemovalError) {
-        guard let identity = item.identity else { return }
-        if let destination, let moved = FileIdentity(path: destination) {
-            // A file only gets a new number when it's copied to another disk, and then the
-            // original is gone.
-            if moved == identity || (moved.device != identity.device && identity.currentPath == nil) { return }
-            throw .swapped
-        }
-        if let now = identity.currentPath, Set(PathTools.names(now)).isDisjoint(with: [".Trash", ".Trashes"]) {
-            throw .swapped
+    /// before. Only finding the same file in the Trash counts as done. Anything else stays
+    /// where it is: the path can't be trusted anymore, so moving it "back" could expose it.
+    private func confirmMoved(_ identity: FileIdentity, to destination: String?) throws(RemovalError) {
+        if let destination {
+            guard FileIdentity(path: destination) == identity else { throw .swapped }
+        } else {
+            guard let now = identity.currentPath, policy.isWhereFinderPutsTrash(now) else { throw .swapped }
         }
     }
 

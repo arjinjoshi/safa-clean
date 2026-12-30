@@ -69,27 +69,80 @@ import Testing
         try box.folder("Library/Mail")
         try box.link("Documents", to: box.home + "/Library/Mail")
         var item = try #require(await box.trash().items().first)
-        item.originalPath = box.home + "/Documents/new/deeper/x.bin"
-        #expect(await box.trash().putBack([item]).restored.isEmpty)
+        let origin = box.home + "/Documents/new/deeper/x.bin"
+        item.originalPath = origin
+        let report = await box.trash(history: await box.history(ofMoving: item, from: origin)).putBack([item])
+        #expect(report.restored.isEmpty)
+        #expect(report.failures.first?.reason != "Its original folder isn’t known. Drag it out of the Trash in Finder.")
         #expect(!box.exists("Library/Mail/new"))
         #expect(box.exists(".Trash/x.bin"))
     }
 
-    /// Any program can write the history file, but not the Trash's own records.
-    @Test func aForgedHistoryCannotPlaceFilesInSensitiveFolders() async throws {
-        try box.file(".Trash/planted/x")
-        let identity = box.identity(box.home + "/.Trash/planted")
-        for place in ["Library/Containers/com.foo.app", "Library/LaunchAgents/com.foo.app.plist", "Library/Application Scripts/com.foo.app"] {
-            let forged = [HistoryEntry(
-                id: UUID(), date: .now, path: box.home + "/" + place, name: "planted", bytes: 1, mode: .trash,
-                trashPath: box.home + "/.Trash/planted", identity: identity)]
-            try box.folder("support")
-            try JSONEncoder().encode(forged).write(to: URL(fileURLWithPath: box.home + "/support/history.json"))
-            let store = box.trash(history: HistoryStore(folder: URL(fileURLWithPath: box.home + "/support")))
-            let items = await store.items()
-            #expect(items.first?.originalPath == box.home + "/" + place)
-            #expect(await store.putBack(items).restored.isEmpty, "\(place)")
-            #expect(!box.exists(place))
+    /// Any program can write the history file, so it never decides where something goes.
+    @Test(arguments: ["Library/Containers/com.foo.app", "Library/LaunchAgents/com.foo.app.plist", "Public/stolen", "Documents/x"])
+    func aForgedHistoryCannotChooseWhereFilesGo(_ place: String) async throws {
+        try box.file(".Trash/Budget.xlsx")
+        let store = box.trash(history: try forge(place, trashPath: ".Trash/Budget.xlsx"))
+        var item = try #require(await store.items().first)
+        #expect(item.originalPath == nil)
+        item.originalPath = box.home + "/" + place
+        #expect(await store.putBack([item]).restored.isEmpty)
+        #expect(!box.exists(place))
+        #expect(box.exists(".Trash/Budget.xlsx"))
+
+        // macOS's own record wins.
+        let records = try #require(Bundle.module.url(forResource: "Fixtures/trash-records", withExtension: "bin"))
+        try FileManager.default.copyItem(atPath: records.path, toPath: box.home + "/.Trash/.DS_Store")
+        #expect(await store.items().first?.originalPath == "/Reports/2024/Budget.xlsx")
+    }
+
+    /// Without Full Disk Access the Trash can't be listed, and the history fills in.
+    @Test func aForgedHistoryCannotPutOtherFilesInTheTrashList() async throws {
+        try box.file("Documents/taxes.pdf")
+        try box.file(".Trash/real.txt")
+        #expect(chmod(box.home + "/.Trash", 0o300) == 0)
+        defer { chmod(box.home + "/.Trash", 0o700) }
+        #expect(await box.trash(history: try forge("Documents/x", trashPath: "Documents/taxes.pdf")).items().isEmpty)
+        #expect(await box.trash(history: try forge("Documents/x", trashPath: ".Trash/../Documents/taxes.pdf")).items().isEmpty)
+        #expect(await box.trash(history: try forge("Documents/x", trashPath: ".Trash/..")).items().isEmpty)
+        #expect(await box.trash(history: try forge("Documents/x", trashPath: ".Trash/real.txt")).items().count == 1)
+    }
+
+    private func forge(_ origin: String, trashPath: String) throws -> HistoryStore {
+        let entry = HistoryEntry(
+            id: UUID(), date: .now, path: box.home + "/" + origin, name: "planted", bytes: 1, mode: .trash,
+            trashPath: box.home + "/" + trashPath, identity: box.identity(box.home + "/" + trashPath))
+        try box.folder("support")
+        let folder = URL(fileURLWithPath: box.home + "/support")
+        try JSONEncoder().encode([entry]).write(to: folder.appendingPathComponent("history.json"))
+        return HistoryStore(folder: folder)
+    }
+
+    /// Finder doesn't say where it put something. Only finding it in the Trash counts.
+    @Test(arguments: [nil, "Hidden/.Trash/clip.mov", ".Trash/other/clip.mov", "Movies/.Trashes/501/clip.mov"])
+    func aMoveThatCannotBeConfirmedIsNotCalledDone(_ whereItWent: String?) async throws {
+        try box.file("Movies/clip.mov")
+        let service = try service(movingTo: whereItWent)
+        let report = await service.clean([box.item("Movies/clip.mov", .media, .review)])
+        #expect(report.removed.isEmpty)
+        #expect(report.failures.first?.reason == RemovalError.swapped.localizedDescription)
+    }
+
+    @Test func aMoveIntoTheTrashIsConfirmed() async throws {
+        try box.file("Movies/clip.mov")
+        let report = await (try service(movingTo: ".Trash/clip 2.mov")).clean([box.item("Movies/clip.mov", .media, .review)])
+        #expect(report.failures.isEmpty)
+        #expect(report.removed.count == 1)
+    }
+
+    private func service(movingTo relative: String?) throws -> CleanupService {
+        let target = relative.map { box.home + "/" + $0 }
+        if let relative { try box.folder((relative as NSString).deletingLastPathComponent) }
+        return CleanupService(policy: SafetyPolicy(home: box.home)) { url in
+            if let target { try FileManager.default.moveItem(atPath: url.path, toPath: target) } else {
+                try FileManager.default.removeItem(at: url)
+            }
+            return nil
         }
     }
 

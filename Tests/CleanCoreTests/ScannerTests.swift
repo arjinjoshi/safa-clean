@@ -250,12 +250,42 @@ import Testing
         #expect(hidden.sharesFiles(real, with: [real], removing: [real.path]) == copy.path)
     }
 
-    @Test func anAppCannotClaimAnotherAppsFolderByName() throws {
+    @Test(arguments: ["Google", "google", "GOOGLE", "com.foo.editor", "COM.Foo.Editor"])
+    func anAppCannotClaimAnotherAppsFolderByName(_ name: String) throws {
         let box = try Sandbox()
         try box.file("Library/Application Support/Google/Chrome/x", kilobytes: 100)
-        let impostor = CleanItem(
-            path: "/Applications/Google.app", name: "Google", category: .applications, group: "", safety: .review,
-            bytes: 1, app: AppInfo(bundleID: "com.evil.app", version: nil, kind: .macApp, lastUsed: nil))
+        try box.file("Library/Application Support/com.foo.editor/x", kilobytes: 100)
+        let impostor = app("/Applications/\(name).app", "com.evil.app")
         #expect(RelatedFiles(home: box.home, policy: SafetyPolicy(home: box.home)).find(for: impostor).isEmpty)
+    }
+
+    /// One app's name can be the other's bundle ID. Both would use the same folder.
+    @Test func aNameThatIsAnotherAppsIDCountsAsShared() throws {
+        let box = try Sandbox()
+        let real = app(try box.folder("Applications/Editor.app"), "com.foo.editor")
+        let impostor = app(try box.folder("Downloads/COM.foo.editor.app"), "com.evil.app")
+        let finder = RelatedFiles(home: box.home, policy: SafetyPolicy(home: box.home))
+        #expect(finder.sharesFiles(impostor, with: [real, impostor], removing: [impostor.path]) == real.path)
+        #expect(finder.sharesFiles(real, with: [real, impostor], removing: [real.path]) == impostor.path)
+        // The scan missed the real one, but the system knows it.
+        let system = RelatedFiles(home: box.home, policy: SafetyPolicy(home: box.home)) { id in
+            id.lowercased() == "com.foo.editor" ? [real.path] : []
+        }
+        #expect(system.sharesFiles(impostor, with: [impostor], removing: [impostor.path]) == real.path)
+    }
+
+    @Test(arguments: [".", "..", ".hidden", "a/../b.c"])
+    func strangeBundleIDsFindNothing(_ id: String) throws {
+        let box = try Sandbox()
+        try box.file("Library/Application Support/x/y")
+        try box.file("Library/Caches/.hidden/y")
+        #expect(RelatedFiles(home: box.home, policy: SafetyPolicy(home: box.home)).find(for: app("/Applications/Q.app", id)).isEmpty)
+    }
+
+    private func app(_ path: String, _ id: String) -> CleanItem {
+        CleanItem(
+            path: path, name: ((path as NSString).lastPathComponent as NSString).deletingPathExtension,
+            category: .applications, group: "", safety: .review, bytes: 1,
+            app: AppInfo(bundleID: id, version: nil, kind: .macApp, lastUsed: nil))
     }
 }

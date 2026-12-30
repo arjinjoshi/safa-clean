@@ -92,34 +92,47 @@ public struct RelatedFiles: Sendable {
         self.copies = copies
     }
 
-    /// Another app that uses the same files, because it has the same bundle ID or the same
-    /// name. An app chooses its own ID and name, so this also covers one that copies them.
+    /// Another app that uses the same files. Folders are named after an app's bundle ID or its
+    /// name, and an app chooses both itself, so one app's name can be the other's ID.
     public func sharesFiles(_ app: CleanItem, with others: [CleanItem], removing: Set<String>) -> String? {
-        let id = app.app?.bundleID?.lowercased()
-        let known = id.map(copies) ?? []
-        let same = others.filter { other in
-            other.app?.bundleID?.lowercased() == id && id != nil || other.name.lowercased() == app.name.lowercased()
-        }
+        let names = Self.folderNames(app)
+        let known = names.flatMap(copies)
+        let same = others.filter { !names.isDisjoint(with: Self.folderNames($0)) }
         return (known + same.map(\.path)).first { path in
             path != app.path && !removing.contains(path) && access(path, F_OK) == 0
                 && !path.hasPrefix("/Volumes/") && !PathTools.names(path).contains(".Trash")
         }
     }
 
+    private static func folderNames(_ app: CleanItem) -> Set<String> {
+        Set([app.app?.bundleID, app.name].compactMap { $0 }.map(SafetyPolicy.fold))
+    }
+
+    /// Whether folders with this app's name are its own. "Google" belongs to Chrome, and a
+    /// bundle ID belongs to the app that has it, whatever another app calls itself.
+    private static func ownsItsName(_ app: CleanItem, id: String) -> Bool {
+        let name = SafetyPolicy.fold(app.name), id = SafetyPolicy.fold(id)
+        guard app.name.count >= 3, !name.utf8.contains(UInt8(ascii: "/")), !name.hasPrefix(".") else { return false }
+        if let owner = knownOwners[name] { return owner == id }
+        return name == id || InstalledApps.bundleID(from: app.name) == nil
+    }
+
+    private static let knownOwners = Dictionary(
+        RuleBook.cacheOwners.map { (SafetyPolicy.fold($0.key), SafetyPolicy.fold($0.value)) },
+        uniquingKeysWith: { first, _ in first })
+
     /// Matches the exact bundle ID, or the exact app name where apps use that. Similar names
     /// are left out, because folders like "Google" are shared by several apps.
     public func find(for app: CleanItem) -> [CleanItem] {
         guard let id = app.app?.bundleID, InstalledApps.bundleID(from: id) != nil || id.contains("."),
-              !id.contains("/") else { return [] }
+              !id.utf8.contains(UInt8(ascii: "/")), !id.hasPrefix(".") else { return [] }
         let library = home + "/Library/"
         var candidates = [
             "Application Support/\(id)", "Caches/\(id)", "Containers/\(id)", "HTTPStorages/\(id)",
             "WebKit/\(id)", "Logs/\(id)", "Application Scripts/\(id)", "Preferences/\(id).plist",
             "Saved Application State/\(id).savedState", "LaunchAgents/\(id).plist",
         ]
-        // "Google" belongs to Chrome, whatever an app calls itself.
-        let owner = RuleBook.cacheOwners[app.name]?.lowercased()
-        if app.name.count >= 3, !app.name.contains("/"), owner == nil || owner == id.lowercased() {
+        if Self.ownsItsName(app, id: id) {
             candidates += ["Application Support/\(app.name)", "Caches/\(app.name)", "Logs/\(app.name)"]
         }
         return candidates.compactMap { relative in
