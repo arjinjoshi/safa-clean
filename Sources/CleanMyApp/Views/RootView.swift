@@ -55,7 +55,7 @@ struct ResultsView: View {
                 Section("Review") { rows([.media, .applications, .largeFiles, .installers, .leftovers, .backups]) }
                 Section("Look around") {
                     sidebarLabel("Folders", "folder").tag(Destination.folders)
-                    sidebarLabel("Organize", "folder.badge.plus").tag(Destination.organize)
+                    sidebarLabel("Organize", "tray.2").tag(Destination.organize)
                     rows([.appData])
                     sidebarLabel("Never Delete", "lock.shield").tag(Destination.keepList)
                     sidebarLabel("History", "clock").tag(Destination.history)
