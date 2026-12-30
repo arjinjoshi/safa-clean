@@ -40,8 +40,7 @@ struct CategoryView: View {
         guard group != nil || !search.isEmpty else { return items }
         return items.filter { item in
             (group == nil || item.group == group)
-                && (search.isEmpty || item.name.localizedCaseInsensitiveContains(search)
-                    || item.path.localizedCaseInsensitiveContains(search))
+                && (search.isEmpty || item.matches(search, home: model.services.home))
         }
     }
 

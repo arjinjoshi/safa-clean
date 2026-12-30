@@ -47,7 +47,7 @@ public struct FileIdentity: Hashable, Codable, Sendable {
 /// One thing the user can act on: a file, or a folder treated as a unit.
 public struct CleanItem: Identifiable, Hashable, Sendable {
     public var id: String { path }
-    public let path: String
+    public internal(set) var path: String
     public var name: String
     public var category: CleanCategory
     public var group: String
@@ -99,6 +99,21 @@ public struct CleanItem: Identifiable, Hashable, Sendable {
 
     public var url: URL { URL(fileURLWithPath: path, isDirectory: isDirectory) }
     public var folder: String { (path as NSString).deletingLastPathComponent }
+
+    /// Whether this belongs in a list searched for `text`. Looks at the name and the place its row shows,
+    /// where the home folder is ~: otherwise your own user name would match every file you have.
+    public func matches(_ text: String, home: String) -> Bool {
+        if name.localizedCaseInsensitiveContains(text) { return true }
+        let place = category == .trash ? originalPath : path
+        return place?.abbreviated(home: home).localizedCaseInsensitiveContains(text.abbreviated(home: home)) ?? false
+    }
+}
+
+extension String {
+    /// Shortens the home folder to ~, the way Terminal does.
+    public func abbreviated(home: String) -> String {
+        self == home ? "~" : hasPrefix(home + "/") ? "~" + dropFirst(home.count) : self
+    }
 }
 
 public struct AppInfo: Hashable, Sendable {

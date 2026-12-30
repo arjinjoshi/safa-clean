@@ -16,6 +16,8 @@ CleanMyApp (SwiftUI)          CleanCore (no UI)
                                    └─▶ HistoryStore
 ```
 
+Organize goes through `Organizer`, which moves files with the same `SafetyPolicy`, `KeepList` and `SecureRemover`.
+
 `CleanCore` holds all the logic and has no interface code, so the tests cover it without launching the app. `scan-report` is a read-only command built on the same scanner.
 
 ## Scanning
@@ -90,6 +92,19 @@ Moving to the Trash uses the system call for it, which takes a path. The same ch
 - It has no network code and runs no shell commands.
 - It isn't sandboxed, because the App Sandbox doesn't allow scanning the whole disk. It does use the hardened runtime.
 
+## Organizing
+
+`FileGrouping` decides what belongs together, from file names alone. It splits each name into words, drops the ones that say nothing (such as “final”, “IMG”, months, and the user's own name), and looks for words that several files share. One word in common takes three files, or two when it's all that one of the names says. Files without a topic are grouped by type. A photo stays with its Live Photo clip, and a video with its subtitles.
+
+`Organizer` does the moving:
+
+1. `SafetyPolicy.organizingRefusal` only allows ordinary folders in the home folder, and iCloud Drive. Folders that belong to a project are refused too, because their files refer to each other by location.
+2. Only loose files are taken. Folders, links, hidden files, unfinished downloads, unknown types and small `.key` files stay.
+3. The list for undoing is saved before the first file moves. If it can't be saved, nothing moves.
+4. Each file is checked again and moved with `SecureRemover.move`, which never follows a link or replaces a file.
+
+Any program can write the saved list, so undoing trusts nothing in it. It holds plain names, not paths, and each move has to pass the same checks again.
+
 ## Decisions
 
 | Decision | Why |
@@ -98,4 +113,5 @@ Moving to the Trash uses the system call for it, which takes a path. The same ch
 | Leftovers need a bundle ID as their name, and no installed app from the same developer | Missing a leftover wastes space. Getting one wrong loses someone's data. |
 | `node_modules` and similar need their project file next to them | A folder with that name may belong to an installed tool, which would break. |
 | Caches of open apps aren't preselected | Clearing them while the app runs can cause glitches. |
+| Organize doesn't look inside files | Reading them would be slow, and would download files that exist only in iCloud. |
 | Simulators are view-only | Deleting their folders directly leaves Xcode's records wrong. |

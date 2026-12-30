@@ -73,6 +73,15 @@ public struct ScanResult: Sendable {
         items = (items + listed).sorted(by: Self.largestFirst)
     }
 
+    /// Follows a file to another folder, without a new scan.
+    public mutating func move(_ path: String, to newPath: String, bytes: Int64) {
+        let folder = (newPath as NSString).deletingLastPathComponent
+        folders.add(-bytes, at: (path as NSString).deletingLastPathComponent)
+        if folders.bytes(at: folder) == nil { folders.insert(folder, bytes: 0) }
+        folders.add(bytes, at: folder)
+        for index in items.indices where items[index].path == path { items[index].path = newPath }
+    }
+
     static func largestFirst(_ a: CleanItem, _ b: CleanItem) -> Bool {
         a.bytes != b.bytes ? a.bytes > b.bytes : a.path < b.path
     }

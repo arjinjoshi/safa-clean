@@ -11,6 +11,7 @@ struct Services: Sendable {
     let history: HistoryStore
     let related: RelatedFiles
     let trash: TrashStore
+    let organizer: Organizer
     var diskSpace: @Sendable () -> DiskSpace? = { DiskSpace.current() }
 
     static func live() -> Services {
@@ -44,7 +45,9 @@ struct Services: Sendable {
             history: history, related: RelatedFiles(home: home, policy: policy) { id in
                 NSWorkspace.shared.urlsForApplications(withBundleIdentifier: id).map(\.path)
             },
-            trash: TrashStore(home: home, policy: policy, history: history), diskSpace: diskSpace)
+            trash: TrashStore(home: home, policy: policy, history: history),
+            organizer: Organizer(home: home, policy: policy, keep: keep, support: support, ownNames: [NSFullUserName()]),
+            diskSpace: diskSpace)
     }
 
     func scanner(fullAccess: Bool) -> DiskScanner {

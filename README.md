@@ -14,6 +14,7 @@ A native Mac app that scans your whole disk, sorts what it finds, and shows the 
 - **Uninstalls apps** along with their support files. Mac apps, web apps and games are listed separately.
 - **Finds the rest**: installers, archives, large files, device backups, `node_modules`, Xcode build data, and data left by apps you removed.
 - **Folders** lets you walk through your disk, largest folder first.
+- **Organize** puts related files together. Pick a folder such as Downloads, and it suggests a folder for each group: “Trek day 1.mov” and “Trek budget.xlsx” go into “Trek”, and the rest are sorted by type. You can rename a folder, untick files, and undo it later.
 - **Trash** shows what's in it and where each item came from. Select items to put them back or delete them forever, or empty it all at once.
 - **Never Delete** is a list of files and folders you pick in Finder. The app won't delete them, even if you rename or move them.
 - **Light and dark mode** follow your Mac, or you can choose one.
@@ -25,6 +26,8 @@ Colour only ever means one thing: teal is safe to clean, amber is your call, and
 ![The Trash, with buttons to put things back or delete them forever](docs/images/trash.jpg)
 
 ![The Never Delete list](docs/images/never-delete.jpg)
+
+![Organize, showing which files would go into which folder](docs/images/organize.jpg)
 
 ## Install
 
@@ -42,6 +45,7 @@ Only do step 2 for a copy you downloaded from this page. Each release lists a SH
 - Caches and logs that rebuild themselves are deleted right away. Everything else goes to the Trash, so you can put it back.
 - macOS itself, Mail, Messages, Photos libraries, passwords, keys, and the data of apps you still have can't be deleted with this app. The tests ask to delete every path on macOS's own list of protected files, and each one has to be refused.
 - Anything on your Never Delete list is refused too, along with any folder that contains it. If the list can't be read, the app deletes nothing until you fix that.
+- Organize only moves files after you've seen the list. It never replaces a file, and it leaves folders, projects, app data and anything on your Never Delete list where they are.
 - Every path is checked a second time, by separate code, just before it's deleted. The app never follows links, and it refuses anything that changed after the scan.
 - The app has no network code. History stays in a file on your Mac that only you can read.
 
@@ -53,6 +57,7 @@ Only do step 2 for a copy you downloaded from this page. Each release lists a SH
 - "Leftovers" are matched by name, so check them before you delete. They go to the Trash.
 - Put Back needs to know the original folder. The app remembers what it moved while it's open, and reads the rest from macOS's own record in the Trash. When macOS didn't save it, drag the file out of the Trash in Finder.
 - The Never Delete list only applies to this app. Finder and other apps can still delete those files.
+- Organize matches files by name and type, not by what's inside them, so check its list. Apps that remember where a file was, such as video editors, may ask you to find it again after it moves.
 - Purgeable space, Time Machine snapshots and other disks aren't scanned.
 
 ## Build it yourself

@@ -5,9 +5,14 @@ import SwiftUI
 struct FoldersView: View {
     @Environment(AppModel.self) private var model
     @State private var path: String?
-    @State private var files: [CleanItem] = []
+    @State private var listing: Listing?
 
-    private var current: String { path ?? model.services.home }
+    /// A folder and the files directly in it. They change together, so a folder is never shown as empty
+    /// while its files are still being read.
+    private struct Listing { let folder: String; let files: [CleanItem] }
+
+    private var chosen: String { path ?? model.services.home }
+    private var current: String { listing?.folder ?? chosen }
 
     var body: some View {
         let entries = entries
@@ -15,7 +20,9 @@ struct FoldersView: View {
         VStack(spacing: 0) {
             trail
             Divider()
-            if entries.isEmpty {
+            if listing == nil {
+                Color.clear
+            } else if entries.isEmpty {
                 ContentUnavailableView("Nothing over 1 MB in here", systemImage: "folder").frame(maxHeight: .infinity)
             } else {
                 List(entries) { item in row(item, largest: largest) }.listStyle(.inset)
@@ -24,15 +31,17 @@ struct FoldersView: View {
             }
         }
         .navigationTitle("Folders")
-        .task(id: Reload(path: current, finishedAt: model.result?.finishedAt, items: model.result?.items.count ?? 0)) {
-            let folder = current
-            files = await Task.detached {
+        .task(id: Reload(path: chosen, finishedAt: model.result?.finishedAt, items: model.result?.items.count ?? 0)) {
+            let folder = chosen
+            let files = await Task.detached {
                 SizeMeter.files(in: folder, atLeast: 1024 * 1024).map {
                     CleanItem(
                         path: folder + "/" + $0.name, category: .largeFiles, group: "Files", safety: .review,
                         bytes: $0.bytes, modified: $0.modified, identity: $0.identity)
                 }
             }.value
+            // If another folder was opened meanwhile, that one is shown instead.
+            if !Task.isCancelled { listing = Listing(folder: folder, files: files) }
         }
     }
 
@@ -42,8 +51,7 @@ struct FoldersView: View {
         let folders = (model.result?.folders.children(of: current) ?? []).map {
             CleanItem(path: $0.path, category: .largeFiles, group: "Folders", safety: .review, bytes: $0.bytes, isDirectory: true)
         }
-        let here = files.filter { $0.folder == current }
-        return (folders + here).sorted { $0.bytes > $1.bytes }
+        return (folders + (listing?.files ?? [])).sorted { $0.bytes > $1.bytes }
     }
 
     private var trail: some View {
@@ -101,15 +109,16 @@ struct FoldersView: View {
 
 struct HistoryView: View {
     @Environment(AppModel.self) private var model
-    @State private var entries: [HistoryEntry] = []
+    /// Not known until the saved list has been read.
+    @State private var entries: [HistoryEntry]?
 
     var body: some View {
         Group {
-            if entries.isEmpty {
+            if let entries, entries.isEmpty {
                 ContentUnavailableView("Nothing deleted yet", systemImage: "clock",
                     description: Text("Everything you clean is listed here, so you can check what went and where."))
             } else {
-                List(entries) { entry in
+                List(entries ?? []) { entry in
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(entry.name).font(.headline).lineLimit(1)
@@ -134,7 +143,7 @@ struct HistoryView: View {
         .navigationTitle("History")
         .task { await model.refreshTrash() }
         .toolbar {
-            if !entries.isEmpty {
+            if entries?.isEmpty == false {
                 Button("Clear History") {
                     Task {
                         await model.services.history.clear()

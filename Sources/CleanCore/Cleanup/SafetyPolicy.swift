@@ -83,6 +83,31 @@ public struct SafetyPolicy: Sendable {
         }
     }
 
+    // MARK: - Organizing
+
+    /// Why the files in a folder can't be sorted into new folders, or nil. Only folders people keep
+    /// their own files in are allowed: apps look for their files in the exact place they left them.
+    func organizingRefusal(for folder: String) -> Refusal? {
+        let refusal = Refusal(reason: "Organize works in your own folders, such as Downloads, Desktop and Documents.")
+        guard Self.isCanonical(folder), var parts = homeParts(Self.fold(folder)) else { return refusal }
+        if parts.starts(with: ["library", "mobile documents", "com~apple~clouddocs"]) {
+            parts.removeFirst(3)
+        } else if ["library", "applications"].contains(parts[0]) {
+            return refusal
+        }
+        let isOrdinary = parts.allSatisfy { part in
+            let ext = FileTypes.fileExtension(part)
+            return !part.hasPrefix(".") && ext != "app" && FileTypes.packages[ext] == nil
+        }
+        return isOrdinary ? nil : refusal
+    }
+
+    /// Whether this is one of the folders macOS makes for everyone, such as Downloads.
+    func isStandardFolder(_ path: String) -> Bool {
+        guard let parts = homeParts(Self.fold(path)) else { return false }
+        return parts.count == 1 && Self.standardFolders.contains(parts[0])
+    }
+
     // MARK: - Home folder
 
     /// The path below the home folder, or nil when it's somewhere else. A home folder right

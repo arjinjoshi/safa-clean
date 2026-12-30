@@ -4,7 +4,7 @@ Clean My App is made by Arjin Joshi, the developer. By installing or using it, y
 
 ## What the app does
 
-Clean My App measures the files on your Mac, groups them, and deletes the ones you choose. It never deletes anything until you confirm it.
+Clean My App measures the files on your Mac, groups them, and deletes the ones you choose. It never deletes anything until you confirm it. If you use Organize, it moves the files you choose into folders, and you can undo that.
 
 ## What you're responsible for
 

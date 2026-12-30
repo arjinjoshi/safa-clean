@@ -55,6 +55,7 @@ struct ResultsView: View {
                 Section("Review") { rows([.media, .applications, .largeFiles, .installers, .leftovers, .backups]) }
                 Section("Look around") {
                     sidebarLabel("Folders", "folder").tag(Destination.folders)
+                    sidebarLabel("Organize", "folder.badge.plus").tag(Destination.organize)
                     rows([.appData])
                     sidebarLabel("Never Delete", "lock.shield").tag(Destination.keepList)
                     sidebarLabel("History", "clock").tag(Destination.history)
@@ -95,6 +96,7 @@ struct ResultsView: View {
         case .overview: OverviewView()
         case .category(let category): CategoryView(category: category).id(category)
         case .folders: FoldersView()
+        case .organize: OrganizeView()
         case .keepList: KeepListView()
         case .history: HistoryView()
         }

@@ -6,6 +6,7 @@ enum Destination: Hashable {
     case overview
     case category(CleanCategory)
     case folders
+    case organize
     case keepList
     case history
 }
@@ -33,6 +34,7 @@ final class AppModel {
     private(set) var hasFullAccess = false
     private(set) var runningApps: Set<String> = []
     private(set) var cleaning: (done: Int, total: Int, name: String)?
+    private(set) var isOrganizing = false
 
     var destination: Destination? = .overview
     var selection: Set<String> = []
@@ -51,7 +53,7 @@ final class AppModel {
     /// returns it to its list.
     @ObservationIgnored private var recentlyTrashed: [String: [CleanItem]] = [:]
 
-    var isBusy: Bool { phase == .scanning || cleaning != nil }
+    var isBusy: Bool { phase == .scanning || cleaning != nil || isOrganizing }
 
     init() { refreshSystemState() }
 
@@ -285,6 +287,38 @@ final class AppModel {
             await refreshTrash()
             putBackReport = report
         }
+    }
+
+    // MARK: - Organizing
+
+    /// Moves files into folders. Returns nil when it couldn't start.
+    func organize(_ groups: [OrganizeGroup], in folder: String) async -> OrganizeReport? {
+        guard !isBusy else { return nil }
+        isOrganizing = true
+        defer { isOrganizing = false }
+        do {
+            let report = try await services.organizer.move(groups, in: folder)
+            follow(report)
+            return report
+        } catch {
+            problem = "Nothing was moved. \(error.localizedDescription)"
+            return nil
+        }
+    }
+
+    func undoOrganize(_ run: OrganizeRun) async -> OrganizeReport {
+        isOrganizing = true
+        defer { isOrganizing = false }
+        let report = await services.organizer.undo(run)
+        follow(report)
+        return report
+    }
+
+    /// Keeps the other lists right, so a file that moved can still be found and deleted there.
+    private func follow(_ report: OrganizeReport) {
+        guard var updated = result, !report.moved.isEmpty else { return }
+        for moved in report.moved { updated.move(moved.from, to: moved.to, bytes: moved.bytes) }
+        apply(updated)
     }
 
     func quit(_ bundleID: String) {

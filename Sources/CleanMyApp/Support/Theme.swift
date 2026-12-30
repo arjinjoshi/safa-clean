@@ -114,9 +114,4 @@ extension String {
         let folder = (self as NSString).deletingLastPathComponent
         return folder == home ? "your home folder" : folder.abbreviated(home: home)
     }
-
-    /// Shortens the home folder to ~, the way Terminal does.
-    func abbreviated(home: String) -> String {
-        self == home ? "~" : hasPrefix(home + "/") ? "~" + dropFirst(home.count) : self
-    }
 }

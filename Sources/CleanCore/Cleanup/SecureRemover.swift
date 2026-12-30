@@ -98,6 +98,43 @@ public enum SecureRemover {
         }
     }
 
+    struct Entry {
+        let name: String
+        let identity: FileIdentity
+        let isFile: Bool
+        let isFolder: Bool
+        let isLocked: Bool
+        let size: Int64
+        /// What it takes up on the disk.
+        let bytes: Int64
+    }
+
+    /// Lists a folder reached without links. A link in it is neither a file nor a folder.
+    static func entries(of path: String) throws(RemovalError) -> [Entry] {
+        let folder = try openFolder(path, creating: false)
+        defer { close(folder) }
+        return names(in: folder).compactMap { name in
+            var info = stat()
+            guard fstatat(folder, name, &info, AT_SYMLINK_NOFOLLOW) == 0 else { return nil }
+            let type = info.st_mode & S_IFMT
+            return Entry(
+                name: name, identity: FileIdentity(device: info.st_dev, inode: info.st_ino), isFile: type == S_IFREG,
+                isFolder: type == S_IFDIR, isLocked: info.st_flags & (systemFlags | UInt32(UF_IMMUTABLE)) != 0,
+                size: Int64(info.st_size), bytes: Int64(info.st_blocks) * 512)
+        }
+    }
+
+    /// Removes a folder that holds nothing, or only the settings file Finder leaves in it.
+    static func removeIfEmpty(_ path: String) {
+        guard let folder = try? openFolder(path, creating: false) else { return }
+        defer { close(folder) }
+        guard names(in: folder).allSatisfy({ $0 == ".DS_Store" }), let parent = try? openParent(of: path) else { return }
+        defer { close(parent) }
+        _ = unlinkat(folder, ".DS_Store", 0)
+        // Fails if something was added in the meantime, which is what should happen.
+        _ = unlinkat(parent, (path as NSString).lastPathComponent, AT_REMOVEDIR)
+    }
+
     /// How macOS marks its own files. Apps can't set most of these.
     private static let systemFlags = UInt32(SF_RESTRICTED | SF_NOUNLINK | SF_IMMUTABLE | UF_DATAVAULT)
 
