@@ -17,6 +17,8 @@ struct PendingClean: Identifiable {
     let items: [CleanItem]
     /// Support files of apps being uninstalled. Included unless the user opts out.
     var related: [CleanItem] = []
+    /// Where another app that needs those support files is, if there is one.
+    var sharedWith: String?
 }
 
 @MainActor @Observable
@@ -200,13 +202,20 @@ final class AppModel {
             return
         }
         let finder = services.related
+        let everyApp = self.items(.applications)
         Task {
-            let related = await Task.detached { apps.flatMap(finder.find) }.value
+            let (related, sharedWith) = await Task.detached {
+                let removing = Set(apps.map(\.path))
+                let shared = apps.map { finder.sharesFiles($0, with: everyApp, removing: removing) }
+                let alone = zip(apps, shared).filter { $0.1 == nil }.map(\.0)
+                return (alone.flatMap(finder.find), shared.compactMap { $0 }.first)
+            }.value
             let chosen = Set(allowed.map(\.id))
             var seen = Set<String>()
             pending = PendingClean(
                 title: title, items: allowed,
-                related: related.filter { canDelete($0) && !chosen.contains($0.id) && seen.insert($0.id).inserted })
+                related: related.filter { canDelete($0) && !chosen.contains($0.id) && seen.insert($0.id).inserted },
+                sharedWith: sharedWith)
         }
     }
 

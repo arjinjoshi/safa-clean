@@ -35,11 +35,11 @@ public struct SafetyPolicy: Sendable {
         if let parts = homeParts(path) {
             allowed = allowsInHome(parts)
         } else if PathTools.isInside(path, "/applications") {
-            allowed = Self.isWholeApp(Self.parts(path, below: "/applications"))
+            allowed = Self.isWholeApp(PathTools.names(path, below: "/applications"))
         } else if PathTools.isInside(path, "/users/shared") {
-            allowed = Self.allowsOrdinary(Self.parts(path, below: "/users/shared"))
+            allowed = Self.allowsOrdinary(PathTools.names(path, below: "/users/shared"))
         } else if PathTools.isInside(path, "/library/caches") || PathTools.isInside(path, "/library/logs") {
-            let parts = Self.parts(path, below: "/library")
+            let parts = PathTools.names(path, below: "/library")
             allowed = parts.count == 2 && !Self.isApple(parts[1])
         } else {
             allowed = false
@@ -72,13 +72,20 @@ public struct SafetyPolicy: Sendable {
         }
     }
 
+    /// Whether putting something back here needs proof that it came from here. macOS guards app
+    /// containers from other programs, and the other two hold code that runs by itself.
+    func needsProofToRestore(_ path: String) -> Bool {
+        guard let parts = homeParts(Self.fold(path)), parts.count > 1, parts[0] == "library" else { return false }
+        return ["containers", "launchagents", "application scripts"].contains(parts[1])
+    }
+
     // MARK: - Home folder
 
     /// The path below the home folder, or nil when it's somewhere else. A home folder right
     /// under "/" would make the whole disk count as personal files, so that is refused.
     private func homeParts(_ path: String) -> [String]? {
-        guard home.split(separator: "/").count >= 2, PathTools.isInside(path, home) else { return nil }
-        return Self.parts(path, below: home)
+        guard PathTools.names(home).count >= 3, PathTools.isInside(path, home) else { return nil }
+        return PathTools.names(path, below: home)
     }
 
     private func allowsInHome(_ parts: [String]) -> Bool {
@@ -179,16 +186,14 @@ public struct SafetyPolicy: Sendable {
     }
 
     static func isCanonical(_ path: String) -> Bool {
-        guard path.hasPrefix("/"), path.count > 1, !path.utf8.contains(0) else { return false }
-        return path.dropFirst().split(separator: "/", omittingEmptySubsequences: false)
-            .allSatisfy { !$0.isEmpty && $0 != "." && $0 != ".." }
+        guard path.utf8.first == UInt8(ascii: "/"), path.utf8.count > 1, !path.utf8.contains(0) else { return false }
+        return PathTools.names(path).dropFirst().allSatisfy { !$0.isEmpty && $0 != "." && $0 != ".." }
     }
 
-    private static func parts(_ path: String, below folder: String) -> [String] {
-        path.dropFirst(folder.count + 1).split(separator: "/").map(String.init)
+    /// Lowercase, with accents always stored the same way.
+    static func fold(_ text: String) -> String {
+        text.folding(options: .caseInsensitive, locale: nil).decomposedStringWithCanonicalMapping
     }
-
-    static func fold(_ text: String) -> String { text.folding(options: .caseInsensitive, locale: nil) }
 
     // MARK: - Tables (all lowercase)
 

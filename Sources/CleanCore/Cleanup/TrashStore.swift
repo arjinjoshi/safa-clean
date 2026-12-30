@@ -38,7 +38,7 @@ public struct TrashStore: Sendable {
                 return item(at: path, origin: entry.path)
             }
         }
-        let origins = FileManager.default.contents(atPath: folder + "/.DS_Store").map(PutBackRecords.parse) ?? [:]
+        let origins = records()
         // A file keeps its identity when it's moved, so this finds it even if it was renamed.
         let known = Dictionary(
             past.compactMap { entry in entry.identity.map { ($0, entry.path) } }, uniquingKeysWith: { first, _ in first })
@@ -46,6 +46,12 @@ public struct TrashStore: Sendable {
             let path = folder + "/" + name
             return item(at: path, origin: FileIdentity(path: path).flatMap { known[$0] } ?? origins[name])
         }
+    }
+
+    /// What macOS noted down about where things came from. Only programs with Full Disk
+    /// Access can change this file.
+    private func records() -> [String: String] {
+        FileManager.default.contents(atPath: folder + "/.DS_Store").map(PutBackRecords.parse) ?? [:]
     }
 
     private func item(at path: String, origin: String?) -> CleanItem? {
@@ -65,7 +71,7 @@ public struct TrashStore: Sendable {
         var report = PutBackReport()
         for item in items {
             do {
-                report.restored.append(.init(item: item, path: try putBack(item)))
+                report.restored.append(.init(item: item, path: try await putBack(item)))
             } catch {
                 report.failures.append(.init(item: item, reason: error.localizedDescription))
             }
@@ -74,7 +80,7 @@ public struct TrashStore: Sendable {
         return report
     }
 
-    private func putBack(_ item: CleanItem) throws -> String {
+    private func putBack(_ item: CleanItem) async throws -> String {
         guard item.category == .trash, PathTools.isInside(item.path, folder), policy.refusal(for: item.path) == nil else {
             throw Problem(errorDescription: "It isn’t in the Trash.")
         }
@@ -85,6 +91,11 @@ public struct TrashStore: Sendable {
         // somewhere only this app is allowed to write.
         guard policy.refusal(for: destination) == nil, !PathTools.isInside(destination, folder) else {
             throw Problem(errorDescription: "Its original location is protected. Use Put Back in Finder instead.")
+        }
+        // Any program can write the history file, so it isn't proof by itself.
+        if policy.needsProofToRestore(destination), records()[(item.path as NSString).lastPathComponent] != destination,
+           await history?.movedHere(item.identity, from: destination) != true {
+            throw Problem(errorDescription: "It came from a folder that macOS protects, and there’s no reliable record of that. Drag it out of the Trash in Finder.")
         }
         try SecureRemover.move(item.path, identity: item.identity, to: destination)
         return destination

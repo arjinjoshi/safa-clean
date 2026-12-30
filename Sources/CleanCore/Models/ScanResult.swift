@@ -132,18 +132,36 @@ public struct FolderIndex: Sendable {
     }
 }
 
+/// Splits and compares paths byte by byte. Swift treats "/" and a combining mark after it as
+/// one character, so ordinary string functions can miss where a folder ends.
 public enum PathTools {
+    private static let slash = UInt8(ascii: "/")
+
     /// True when any strict ancestor of `path` is in `set`.
     public static func hasAncestor(_ path: String, in set: Set<String>) -> Bool {
-        var end = path.endIndex
-        while let slash = path[..<end].lastIndex(of: "/"), slash > path.startIndex {
-            if set.contains(String(path[..<slash])) { return true }
-            end = slash
+        let bytes = path.utf8
+        var end = bytes.endIndex
+        while let next = bytes[..<end].lastIndex(of: slash), next > bytes.startIndex {
+            if set.contains(String(path[..<next])) { return true }
+            end = next
         }
         return false
     }
 
     public static func isInside(_ path: String, _ folder: String) -> Bool {
-        folder == "/" ? path.hasPrefix("/") && path != "/" : path.hasPrefix(folder + "/")
+        let path = path.utf8, folder = folder.utf8
+        if folder.elementsEqual([slash]) { return path.first == slash && path.count > 1 }
+        guard path.count > folder.count, path.starts(with: folder) else { return false }
+        return path[path.index(path.startIndex, offsetBy: folder.count)] == slash
+    }
+
+    /// The names between the slashes, including empty ones.
+    static func names(_ path: String) -> [String] {
+        path.utf8.split(separator: slash, omittingEmptySubsequences: false).map { String(Substring($0)) }
+    }
+
+    /// The names below a folder that is known to contain `path`.
+    static func names(_ path: String, below folder: String) -> [String] {
+        names(String(Substring(path.utf8.dropFirst(folder.utf8.count + 1))))
     }
 }

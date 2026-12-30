@@ -41,7 +41,9 @@ struct Services: Sendable {
             home: home, roots: roots, policy: policy,
             cleanup: CleanupService(policy: policy, keep: keep, history: history, admin: FinderTrasher(), trash: trash),
             keep: keep,
-            history: history, related: RelatedFiles(home: home, policy: policy),
+            history: history, related: RelatedFiles(home: home, policy: policy) { id in
+                NSWorkspace.shared.urlsForApplications(withBundleIdentifier: id).map(\.path)
+            },
             trash: TrashStore(home: home, policy: policy, history: history), diskSpace: diskSpace)
     }
 

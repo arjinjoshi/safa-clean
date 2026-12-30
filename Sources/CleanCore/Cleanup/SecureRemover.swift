@@ -10,6 +10,7 @@ public enum RemovalError: Error, Equatable, LocalizedError {
     case nameTaken
     case locked
     case systemFile
+    case swapped
     case system(Int32)
 
     public var errorDescription: String? {
@@ -23,6 +24,7 @@ public enum RemovalError: Error, Equatable, LocalizedError {
         case .nameTaken: "Something with the same name is already in its original folder."
         case .locked: "It’s locked. To delete it, unlock it in Finder’s Get Info window first."
         case .systemFile: "macOS protects this, so it was left alone."
+        case .swapped: "Another program replaced it at the last moment, so something else may be in the Trash. Look there in Finder, and use Put Back."
         case .system(let code): "macOS reported: \(String(cString: strerror(code)))."
         }
     }
@@ -89,9 +91,7 @@ public enum SecureRemover {
         defer { close(from) }
         let name = (path as NSString).lastPathComponent
         _ = try inspect(name, in: from, identity: identity)
-        try? FileManager.default.createDirectory(
-            atPath: (destination as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
-        let to = try openParent(of: destination)
+        let to = try openFolder((destination as NSString).deletingLastPathComponent, creating: true)
         defer { close(to) }
         guard renameatx_np(from, name, to, (destination as NSString).lastPathComponent, UInt32(RENAME_EXCL)) == 0 else {
             throw errno == EEXIST ? .nameTaken : RemovalError(errno: errno)
@@ -102,11 +102,23 @@ public enum SecureRemover {
     private static let systemFlags = UInt32(SF_RESTRICTED | SF_NOUNLINK | SF_IMMUTABLE | UF_DATAVAULT)
 
     private static func openParent(of path: String) throws(RemovalError) -> Int32 {
-        let parent = (path as NSString).deletingLastPathComponent
-        let fd = open(parent, O_RDONLY | O_DIRECTORY | O_NOFOLLOW_ANY | O_CLOEXEC)
+        try openFolder((path as NSString).deletingLastPathComponent, creating: false)
+    }
+
+    /// Opens a folder, refusing links anywhere in its path. Missing folders are created one
+    /// at a time inside the open folder above, so a link can't redirect those either.
+    private static func openFolder(_ path: String, creating: Bool) throws(RemovalError) -> Int32 {
+        var fd = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW_ANY | O_CLOEXEC)
+        if fd < 0, errno == ENOENT, creating, path != "/" {
+            let parent = try openFolder((path as NSString).deletingLastPathComponent, creating: true)
+            defer { close(parent) }
+            let name = (path as NSString).lastPathComponent
+            guard mkdirat(parent, name, 0o755) == 0 || errno == EEXIST else { throw RemovalError(errno: errno) }
+            fd = openat(parent, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        }
         // Privacy protection answers EPERM. Ordinary file permissions answer EACCES.
         guard fd >= 0 else { throw errno == EPERM ? .needsFullAccess : RemovalError(errno: errno) }
-        guard realPath(of: fd) == parent else {
+        guard realPath(of: fd) == path else {
             close(fd)
             throw .changed
         }
@@ -207,5 +219,17 @@ public enum SecureRemover {
     /// A file with other hard links frees nothing until the last one goes.
     private static func size(_ info: stat) -> Int64 {
         info.st_nlink > 1 && info.st_mode & S_IFMT != S_IFDIR ? 0 : Int64(info.st_blocks) * 512
+    }
+}
+
+extension FileIdentity {
+    /// Asks the disk where this file is now. Nil when it's gone.
+    var currentPath: String? {
+        var wanted = attrlist()
+        wanted.bitmapcount = u_short(ATTR_BIT_MAP_COUNT)
+        wanted.commonattr = attrgroup_t(ATTR_CMN_FULLPATH)
+        return SecureRemover.text(capacity: 4 * Int(MAXPATHLEN)) { buffer, size in
+            getattrlist("/.vol/\(device)/\(inode)", &wanted, buffer, size, UInt32(FSOPT_NOFOLLOW))
+        }
     }
 }

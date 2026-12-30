@@ -13,7 +13,7 @@ enum PutBackRecords {
         var paths: [String: String] = [:]
         for (item, folder) in reader.folders {
             // Written with or without a slash at either end, depending on the macOS version.
-            var parts = folder.split(separator: "/").map(String.init)
+            var parts = PathTools.names(folder).filter { !$0.isEmpty }
             if parts.starts(with: ["System", "Volumes", "Data"]) { parts.removeFirst(3) }
             let path = "/" + (parts + [reader.names[item] ?? item]).joined(separator: "/")
             if SafetyPolicy.isCanonical(path) { paths[item] = path }

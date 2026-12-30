@@ -129,12 +129,17 @@ import Testing
 
     final class RecordingAdmin: AdminTrasher, @unchecked Sendable {
         var asked: [String] = []
-        func moveToTrash(_ url: URL) async throws { asked.append(url.path) }
+        let bin: String
+        init(bin: String) { self.bin = bin }
+        func moveToTrash(_ url: URL) async throws {
+            asked.append(url.path)
+            try FileManager.default.moveItem(atPath: url.path, toPath: bin + "/" + url.lastPathComponent)
+        }
     }
 
     @Test func asksForAnAdministratorOnlyWhenPermissionIsMissing() async throws {
         try box.file("Movies/clip.mov")
-        let admin = RecordingAdmin()
+        let admin = RecordingAdmin(bin: try box.folder(".Trash"))
         let item = box.item("Movies/clip.mov", .media, .review)
         let report = try await service(admin: admin, denies: true).clean([item])
         #expect(admin.asked == [item.path])

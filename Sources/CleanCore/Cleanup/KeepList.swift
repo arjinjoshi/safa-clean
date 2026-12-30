@@ -53,7 +53,7 @@ public final class KeepList: Sendable {
                 var info = stat()
                 guard stat(url.path, &info) == 0 else { throw CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: url.path]) }
                 // Only this disk's numbers are looked up again, so only those are kept.
-                let path = Self.path(of: info.st_ino, on: info.st_dev) ?? url.resolvingSymlinksInPath().path
+                let path = FileIdentity(device: info.st_dev, inode: info.st_ino).currentPath ?? url.resolvingSymlinksInPath().path
                 guard !files.contains(where: { SafetyPolicy.fold($0.path) == SafetyPolicy.fold(path) }) else { continue }
                 files.append(KeptFile(id: UUID(), path: path, number: info.st_dev == disk ? info.st_ino : nil))
             }
@@ -122,7 +122,7 @@ public final class KeepList: Sendable {
             let there = FileIdentity(path: known)
             var moved: String?
             if let disk, let number = state.files[index].number, there != FileIdentity(device: disk, inode: number) {
-                moved = Self.path(of: number, on: disk)
+                moved = FileIdentity(device: disk, inode: number).currentPath
             }
             if let moved, there == nil {
                 state.files[index].path = moved
@@ -133,16 +133,6 @@ public final class KeepList: Sendable {
             for path in Set([state.files[index].path, moved].compactMap { $0 }) {
                 state.places.append(Place(path: SafetyPolicy.fold(path), name: (path as NSString).lastPathComponent))
             }
-        }
-    }
-
-    /// Asks the disk where the file with this number is.
-    static func path(of number: UInt64, on disk: Int32) -> String? {
-        var wanted = attrlist()
-        wanted.bitmapcount = u_short(ATTR_BIT_MAP_COUNT)
-        wanted.commonattr = attrgroup_t(ATTR_CMN_FULLPATH)
-        return SecureRemover.text(capacity: 4 * Int(MAXPATHLEN)) { buffer, size in
-            getattrlist("/.vol/\(disk)/\(number)", &wanted, buffer, size, UInt32(FSOPT_NOFOLLOW))
         }
     }
 

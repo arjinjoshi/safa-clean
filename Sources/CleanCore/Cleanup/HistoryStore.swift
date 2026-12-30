@@ -17,6 +17,8 @@ public struct HistoryEntry: Codable, Identifiable, Sendable, Hashable {
 public actor HistoryStore {
     private static let limit = 2000
     private let file: URL
+    /// What was moved since the app opened. Unlike the file, other programs can't change it.
+    private var movedNow: [FileIdentity: String] = [:]
 
     public init(folder: URL) { file = folder.appendingPathComponent("history.json") }
 
@@ -27,6 +29,9 @@ public actor HistoryStore {
 
     func append(_ report: CleanupReport) {
         guard !report.removed.isEmpty else { return }
+        for removed in report.removed where removed.trashPath != nil {
+            if let identity = removed.item.identity { movedNow[identity] = removed.item.path }
+        }
         let now = Date.now
         let new = report.removed.map {
             HistoryEntry(
@@ -35,6 +40,10 @@ public actor HistoryStore {
                 identity: $0.item.identity)
         }
         save(Array((new + entries()).prefix(Self.limit)))
+    }
+
+    func movedHere(_ identity: FileIdentity?, from path: String) -> Bool {
+        identity.map { movedNow[$0] == path } ?? false
     }
 
     func markRestored(_ trashPaths: Set<String>) {

@@ -56,6 +56,18 @@ Mac disks usually ignore letter case, so `~/library/mail` opens the real Mail fo
 
 `ProtectedFilesTests` tries to get past all of this. It asks for every path in macOS's own list of protected files (`/System/Library/Sandbox/rootless.conf`), for the system folders of the Mac it runs on, and for a made-up home folder full of keychains, mail and keys that are all labelled safe.
 
+### Other programs on the same Mac
+
+This app can have Full Disk Access when other programs don't, so they mustn't be able to steer it. `TamperingTests` covers these cases:
+
+- **Odd names.** Swift reads a slash and a combining mark after it as one character, which can hide where a folder ends. `PathTools` splits and compares paths by byte.
+- **Swapped folders.** The system call for the Trash takes a path, so a folder could be replaced by a link at the last moment. Afterwards the app checks that the file that moved is the one that was scanned. If it isn't, the app says so and leaves everything in the Trash. Moving it back would mean trusting the same path again.
+- **Forged history.** Any program can write the history file. Putting something back into an app's container, `LaunchAgents` or `Application Scripts` needs better proof: macOS's own record in the Trash, or having moved it since the app opened.
+- **Links while putting back.** Missing folders are created one at a time inside the open folder above, never through a link.
+- **Copied app IDs.** An app chooses its own bundle ID and name. When another app has the same one, uninstalling leaves the support files alone.
+
+Permanent deletion doesn't have the swapped folder problem, because `SecureRemover` works on open folders. When Finder moves something with an administrator's permission, a swap is noticed but can't be prevented.
+
 ### The Never Delete list
 
 Each entry stores a path and the file's inode number. APFS never reuses those numbers, so a file is found again after a rename or a move, and `KeepList` looks for it again before each deletion. If an editor replaces the file when saving, the entry follows the path. If a new file takes the old name, both are kept.

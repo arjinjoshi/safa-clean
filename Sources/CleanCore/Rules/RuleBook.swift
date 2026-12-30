@@ -206,7 +206,7 @@ public struct RuleBook: Sendable {
     private func nestedCache(path: String, name: String) -> ClaimTemplate? {
         let owner = owner(of: path)
         if name == "Caches" {
-            let parts = path.dropFirst(home.count + 1).split(separator: "/")
+            let parts = PathTools.names(path, below: home)
             // Library/Containers/<app>/Data/Library/Caches
             if parts.count == 6, parts[1] == "Containers", parts[3] == "Data", parts[4] == "Library" {
                 let apple = parts[2].hasPrefix("com.apple.")
@@ -230,7 +230,7 @@ public struct RuleBook: Sendable {
 
     /// The app a path under Application Support or Containers belongs to.
     private func owner(of path: String) -> (name: String?, bundleID: String?) {
-        let parts = path.dropFirst(home.count + 1).split(separator: "/").map(String.init)
+        let parts = PathTools.names(path, below: home)
         guard parts.count >= 3 else { return (nil, nil) }
         let folder = parts[2]
         if let id = InstalledApps.bundleID(from: folder) { return (apps.name(for: id) ?? folder, id) }
@@ -314,7 +314,7 @@ public struct RuleBook: Sendable {
     ]
 
     /// Cache folders that aren't named after their app's bundle ID.
-    private static let cacheOwners: [String: String] = [
+    static let cacheOwners: [String: String] = [
         "Google": "com.google.Chrome", "Google/Chrome": "com.google.Chrome",
         "BraveSoftware": "com.brave.Browser", "BraveSoftware/Brave-Browser": "com.brave.Browser",
         "Firefox": "org.mozilla.firefox", "Microsoft Edge": "com.microsoft.edgemac",

@@ -83,10 +83,27 @@ public enum AppCatalog {
 public struct RelatedFiles: Sendable {
     private let home: String
     private let policy: SafetyPolicy
+    private let copies: @Sendable (String) -> [String]
 
-    public init(home: String, policy: SafetyPolicy) {
+    /// - Parameter copies: Asks the system for every app with a bundle ID.
+    public init(home: String, policy: SafetyPolicy, copies: @escaping @Sendable (String) -> [String] = { _ in [] }) {
         self.home = home
         self.policy = policy
+        self.copies = copies
+    }
+
+    /// Another app that uses the same files, because it has the same bundle ID or the same
+    /// name. An app chooses its own ID and name, so this also covers one that copies them.
+    public func sharesFiles(_ app: CleanItem, with others: [CleanItem], removing: Set<String>) -> String? {
+        let id = app.app?.bundleID?.lowercased()
+        let known = id.map(copies) ?? []
+        let same = others.filter { other in
+            other.app?.bundleID?.lowercased() == id && id != nil || other.name.lowercased() == app.name.lowercased()
+        }
+        return (known + same.map(\.path)).first { path in
+            path != app.path && !removing.contains(path) && access(path, F_OK) == 0
+                && !path.hasPrefix("/Volumes/") && !PathTools.names(path).contains(".Trash")
+        }
     }
 
     /// Matches the exact bundle ID, or the exact app name where apps use that. Similar names
@@ -100,7 +117,9 @@ public struct RelatedFiles: Sendable {
             "WebKit/\(id)", "Logs/\(id)", "Application Scripts/\(id)", "Preferences/\(id).plist",
             "Saved Application State/\(id).savedState", "LaunchAgents/\(id).plist",
         ]
-        if app.name.count >= 3, !app.name.contains("/") {
+        // "Google" belongs to Chrome, whatever an app calls itself.
+        let owner = RuleBook.cacheOwners[app.name]?.lowercased()
+        if app.name.count >= 3, !app.name.contains("/"), owner == nil || owner == id.lowercased() {
             candidates += ["Application Support/\(app.name)", "Caches/\(app.name)", "Logs/\(app.name)"]
         }
         return candidates.compactMap { relative in

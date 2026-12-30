@@ -226,4 +226,36 @@ import Testing
             "Library/Application Support/Editor",
         ])
     }
+
+    @Test func supportFilesStayWhenAnotherAppUsesThem() throws {
+        let box = try Sandbox()
+        func app(_ folder: String, _ id: String) throws -> CleanItem {
+            CleanItem(
+                path: try box.folder(folder), category: .applications, group: "", safety: .review, bytes: 1,
+                app: AppInfo(bundleID: id, version: nil, kind: .macApp, lastUsed: nil))
+        }
+        let real = try app("Applications/Editor.app", "com.foo.editor")
+        let copy = try app("Downloads/Editor copy.app", "com.foo.Editor")
+        let sameName = try app("Tools/Editor.app", "com.other.thing")
+        let other = try app("Applications/Player.app", "com.foo.player")
+        let policy = SafetyPolicy(home: box.home)
+        let finder = RelatedFiles(home: box.home, policy: policy)
+        #expect(finder.sharesFiles(copy, with: [real, copy, other], removing: [copy.path]) == real.path)
+        #expect(finder.sharesFiles(sameName, with: [real, sameName, other], removing: [sameName.path]) == real.path)
+        #expect(finder.sharesFiles(real, with: [real, other], removing: [real.path]) == nil)
+        // Removing both copies leaves nobody who needs the files.
+        #expect(finder.sharesFiles(real, with: [real, copy], removing: [real.path, copy.path]) == nil)
+        // One the scan didn't list, but the system knows.
+        let hidden = RelatedFiles(home: box.home, policy: policy) { _ in [copy.path] }
+        #expect(hidden.sharesFiles(real, with: [real], removing: [real.path]) == copy.path)
+    }
+
+    @Test func anAppCannotClaimAnotherAppsFolderByName() throws {
+        let box = try Sandbox()
+        try box.file("Library/Application Support/Google/Chrome/x", kilobytes: 100)
+        let impostor = CleanItem(
+            path: "/Applications/Google.app", name: "Google", category: .applications, group: "", safety: .review,
+            bytes: 1, app: AppInfo(bundleID: "com.evil.app", version: nil, kind: .macApp, lastUsed: nil))
+        #expect(RelatedFiles(home: box.home, policy: SafetyPolicy(home: box.home)).find(for: impostor).isEmpty)
+    }
 }

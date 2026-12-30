@@ -27,6 +27,9 @@ struct ConfirmSheet: View {
                 if everything.contains(where: \.inCloud) {
                     line("icloud", "Some of these are in cloud storage. Deleting them here deletes them on your other devices too.")
                 }
+                if let other = pending.sharedWith {
+                    line("doc.on.doc", "Support files stay, because the app at \(other.abbreviated(home: model.services.home)) uses the same ones.")
+                }
                 if everything.contains(where: \.needsAdmin) {
                     line("lock", "macOS may ask for an administrator’s password.")
                 }
